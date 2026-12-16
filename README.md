@@ -10,6 +10,12 @@
 [![Rubika](https://img.shields.io/badge/Rubika-Join-blue?style=flat&logo=telegram&logoColor=white)](https://rubika.ir/Zertal_ir)
 
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-V1.0.1-blue?style=for-the-badge">
+  <img src="https://img.shields.io/badge/Created-2026-black?style=for-the-badge">
+  <img src="https://img.shields.io/badge/Python-3-yellow?style=for-the-badge&logo=python&logoColor=white">
+</p>
+
 ---
 
 ### 💡 درباره ابزار
