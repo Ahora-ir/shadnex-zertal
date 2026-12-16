@@ -16,6 +16,10 @@
   <img src="https://img.shields.io/badge/Python-3-yellow?style=for-the-badge&logo=python&logoColor=white">
 </p>
 
+flowchart TD
+    A[User] --> B[ZERTAL Tool]
+    B --> C[Core Engine]
+    C --> D[Output]
 ---
 
 ### 💡 درباره ابزار
