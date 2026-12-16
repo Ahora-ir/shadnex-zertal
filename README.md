@@ -50,9 +50,11 @@ pip install --upgrade pip
 pip install MAXRubika==1.22.1 rich
 ```
 #### ۳.📥 نصب اسکریپت " ابزار "
+```
+git clone https://github.com/Ahora-ir/shadnex-zertal.git
+```
 
-
-#### ۴.📂 مجوز حافظه :
+### ۴.📂 مجوز حافظه :
 ```
 termux-setup-storage
 ```
