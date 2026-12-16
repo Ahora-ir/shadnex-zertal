@@ -6,7 +6,8 @@
 
 ![Stars](https://img.shields.io/github/stars/USERNAME/REPOSITORY?style=flat&logo=github)
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/INVITE)
-[![Telegram](https://img.shields.io/badge/Telegram-Join-blue?logo=telegram)](https://t.me/USERNAME)
+[![Telegram](https://img.shields.io/badge/Telegram-Join-blue?logo=telegram)](https://t.me/Zertal_ir)
+[![Rubika](https://img.shields.io/badge/Rubika-Join-blue?style=flat&logo=telegram&logoColor=white)](https://rubika.ir/Zertal_ir)
 
 
 ---
