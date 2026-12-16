@@ -111,3 +111,8 @@ python shadnex.py
 
 > [!IMPORTANT] 
 > **نکته:** اگر چنانچه مشکلی وجود داشت و در جایی از اسکریپت و اجرای آن به مشکل خوردین میتوانید به سازنده اطلاع دهید ! ایدی سازنده در تلگرام  : @AhuraSharifi
+
+
+## 📊 PROJECT LANGUAGES
+
+[![Top Languages](https://github-readme-stats.vercel.app/api/top-langs/?username=Ahora-ir&repo=shadnex-zertal&layout=compact&theme=dark)](https://github.com/Ahora-ir/shadnex-zertal)
