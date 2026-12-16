@@ -5,6 +5,10 @@
 > را داشته باشند.
 بصورت کلی و خیلی خلاصه می‌توان گفت یعنی دیگر نیاز نیست کلاس های مجازی `شاد` را تحمل کرد و اعلام حضور را بصورت دستی هر بار اعلام کرد این سیستم امکان این را میدهد که این کار را بصورت خودکار و کاملا اتوماتیک اعلام حضور هم بصورت تایپی `( ارسال متن اعلام حضور )` و هم در شرکت نظرسنجی‌ های خاضری نیز بصورت خودکار اعلام حضور میکند. 
 
+<p align="center">  
+  <img src="assets/InShot_20261217_004411833.jpg" width="700">  
+</p>
+
 ![Stars](https://img.shields.io/github/stars/USERNAME/REPOSITORY?style=flat&logo=github)
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/INVITE)
 [![Telegram](https://img.shields.io/badge/Telegram-Join-blue?logo=telegram)](https://t.me/Zertal_ir)
