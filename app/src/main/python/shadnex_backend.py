@@ -111,7 +111,7 @@ async def _request_login(phone, password):
         return {"ok": True, "needs_password": False, "send_type": str(result.send_type or "")}
     except Exception as error:
         _login_result = None
-        _record("خطای واقعی هنگام درخواست ورود: " + type(error).__name__)
+        _record(_safe_error(error))
         return {"ok": False, "error": _safe_error(error)}
 
 
@@ -119,10 +119,11 @@ async def _verify_code(code):
     global _client, _login_result, _listener_task, _connected, _me
     if _client is None or _login_result is None:
         return {"ok": False, "error": "ابتدا شماره تلفن و درخواست کد را تکمیل کنید."}
+    login_client = _client
     try:
-        result = await _client.verify_login(code, login_result=_login_result)
+        result = await login_client.verify_login(code, login_result=_login_result)
         status = str(getattr(result, "status", "") or "")
-        if status != "OK":
+        if status != "OK" and result is not login_client:
             descriptions = {
                 "CodeIsInvalid": "کد واردشده اشتباه است.",
                 "CodeIsExpired": "کد تأیید منقضی شده است. دوباره کد بگیرید.",
@@ -133,12 +134,43 @@ async def _verify_code(code):
             return {"ok": False, "error": message, "status": status}
 
         _record("احراز هویت واقعی موفق بود")
-        await _client.start()
-        _me = await _read_me(_client)
-        await _refresh_groups(_client)
-        session_string = await _client.get_string_session()
+        session_path = login_client.session_path
+        normal_client = Shad(
+            session=session_path,
+            platform="shad_web",
+            api_version=6,
+            show_welcome=False,
+            as_dict=True,
+            max_retries=3,
+        )
+        await normal_client.start()
+        session_string = await normal_client.get_string_session()
+
+        runtime_client = _new_client(session_string)
+        _install_handler(runtime_client, _full_name)
+        await runtime_client.start()
+        _me = await _read_me(runtime_client)
+        try:
+            await _refresh_groups(runtime_client)
+        except Exception as error:
+            _record("شناسایی گروه‌ها ناموفق بود: " + type(error).__name__)
+
+        await normal_client.close()
+        await login_client.close()
+        for client in (normal_client, login_client):
+            session = getattr(client, "session", None)
+            if session is not None:
+                session.close()
+        if session_path:
+            for suffix in (".maxrubika", ".max"):
+                path = session_path + suffix
+                if os.path.isfile(path):
+                    os.remove(path)
+
+        _client = runtime_client
+        _login_result = None
         _connected = True
-        _listener_task = asyncio.create_task(_client.run())
+        _listener_task = asyncio.create_task(runtime_client.run())
         _listener_task.add_done_callback(_listener_finished)
         _record("شنوندهٔ رویدادهای گروه شروع شد")
         return {
@@ -148,7 +180,7 @@ async def _verify_code(code):
             "username": str(_me.get("username") or _me.get("user_name") or ""),
         }
     except Exception as error:
-        _record("خطای واقعی هنگام تأیید ورود: " + type(error).__name__)
+        _record(_safe_error(error))
         return {"ok": False, "error": _safe_error(error)}
 
 
@@ -161,7 +193,7 @@ async def _read_me(client):
             user = value.get("user") or value.get("user_info") or value
             return user if isinstance(user, dict) else {}
     except Exception as error:
-        _record("دریافت جزئیات پروفایل ناموفق بود: " + type(error).__name__)
+        _record("دریافت جزئیات حساب ناموفق بود: " + _safe_error(error))
     return {}
 
 
@@ -209,6 +241,7 @@ def _install_handler(client, name):
         if not chat.startswith("g0") or not isinstance(message, dict):
             return
         _activity_count += 1
+        _record("فعالیت جدید در گروه شناسایی شد")
         kind = message.get("type")
         message_id = str(message.get("message_id") or raw.get("message_id") or "")
 
@@ -260,7 +293,7 @@ def _install_handler(client, name):
                     _record("پاسخ خودکار مرتبط ارسال شد")
                     break
         except Exception as error:
-            _record("خطای پردازش رویداد: " + type(error).__name__)
+            _record("پردازش رویداد گروه ناموفق بود: " + _safe_error(error))
 
 
 async def _start_bot(session, name, settings):
@@ -282,7 +315,7 @@ async def _start_bot(session, name, settings):
         return {"ok": True}
     except Exception as error:
         _connected = False
-        _record("اتصال حساب برقرار نشد: " + type(error).__name__)
+        _record("اتصال حساب برقرار نشد: " + _safe_error(error))
         return {"ok": False, "error": _safe_error(error)}
 
 
@@ -330,7 +363,13 @@ def update_setting(key, enabled):
     if key not in FEATURES:
         raise ValueError("Unknown setting")
     _settings[key] = bool(enabled)
-    _record(("قابلیت فعال شد: " if enabled else "قابلیت غیرفعال شد: ") + key)
+    labels = {
+        "tired": "پاسخ خسته‌نباشید",
+        "present": "اعلام حضور متنی",
+        "poll": "پردازش نظرسنجی",
+        "alert": "هشدار صوتی گروه",
+    }
+    _record(("قابلیت فعال شد: " if enabled else "قابلیت غیرفعال شد: ") + labels[key])
     return True
 
 

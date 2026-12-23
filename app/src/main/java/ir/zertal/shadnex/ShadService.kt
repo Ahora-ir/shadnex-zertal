@@ -13,6 +13,7 @@ import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import com.chaquo.python.Python
+import com.chaquo.python.android.AndroidPlatform
 import org.json.JSONObject
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -93,7 +94,10 @@ class ShadService : Service() {
         }
     }
 
-    private fun backend() = Python.getInstance().getModule("shadnex_backend")
+    private fun backend() = run {
+        if (!Python.isStarted()) Python.start(AndroidPlatform(applicationContext))
+        Python.getInstance().getModule("shadnex_backend")
+    }
 
     private fun settingsJson(preferences: android.content.SharedPreferences): String =
         JSONObject().apply {

@@ -74,12 +74,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.chaquo.python.AndroidPlatform
+import com.chaquo.python.android.AndroidPlatform
 import com.chaquo.python.Python
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -112,8 +114,8 @@ private fun ShadnexApp() {
     var startupError by remember { mutableStateOf("") }
     var fullName by remember { mutableStateOf(preferences.getString("full_name", "") ?: "") }
     var hasSession by remember { mutableStateOf(false) }
-    var setupStep by remember { mutableStateOf("welcome") }
-    var acceptedTips by remember { mutableStateOf(false) }
+    var welcomeSeen by remember { mutableStateOf(preferences.getBoolean("welcome_seen", false)) }
+    var tipsAccepted by remember { mutableStateOf(preferences.getBoolean("tips_accepted", false)) }
     var nameInput by remember { mutableStateOf("") }
     var loginStep by remember { mutableStateOf("phone") }
     var phone by remember { mutableStateOf("") }
@@ -122,7 +124,6 @@ private fun ShadnexApp() {
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
     var selectedTab by remember { mutableIntStateOf(1) }
-    var page by remember { mutableStateOf("home") }
     var showLogout by remember { mutableStateOf(false) }
     var showNameEditor by remember { mutableStateOf(false) }
     var editName by remember { mutableStateOf("") }
@@ -228,6 +229,7 @@ private fun ShadnexApp() {
                 ?: "رمز دومرحله‌ای حساب را وارد کنید."
         } else {
             loginStep = "code"
+            password = ""
             notice = "کد تأیید با سازوکار واقعی شاد درخواست شد."
         }
         return true
@@ -242,6 +244,7 @@ private fun ShadnexApp() {
         }
         val session = response.getString("session")
         withContext(Dispatchers.IO) { SessionVault(context).store(session) }
+        code = ""
         preferences.edit()
             .putString("phone", response.optString("phone"))
             .putString("username", response.optString("username"))
@@ -275,20 +278,21 @@ private fun ShadnexApp() {
                         !splashFinished -> SplashScreen()
                         !initialized -> LoadingScreen("در حال آماده‌سازی برنامه")
                         startupError.isNotBlank() -> MessageScreen(startupError)
-                        !preferences.getBoolean("welcome_seen", false) ->
+                        !welcomeSeen ->
                             OnboardingCard(
                                 "سلام کاربر عزیز، از اینکه یکی از محصول‌های کمپانی زرتال رو انتخاب کردی خیلی خوشحال هستیم.",
                                 "رد کردن",
-                                true,
                             ) {
                                 preferences.edit().putBoolean("welcome_seen", true).apply()
+                                welcomeSeen = true
                             }
-                        !preferences.getBoolean("tips_accepted", false) ->
+                        !tipsAccepted ->
                             TipsScreen(
                                 checked = consentChecked,
                                 onChecked = { consentChecked = it },
                                 onNext = {
                                     preferences.edit().putBoolean("tips_accepted", true).apply()
+                                    tipsAccepted = true
                                 },
                             )
                         fullName.isBlank() ->
@@ -361,8 +365,6 @@ private fun ShadnexApp() {
                             settings = settings,
                             selectedTab = selectedTab,
                             onTab = { selectedTab = it },
-                            page = page,
-                            onPage = { page = it },
                             onSetting = ::changeSetting,
                             onEditName = {
                                 editName = fullName
@@ -463,16 +465,18 @@ private fun SplashScreen() {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(horizontalArrangement = Arrangement.Center) {
-                "ZERTAL".forEachIndexed { index, letter ->
-                    val shown = index < revealed
-                    Text(
-                        if (shown) letter.toString() else alphabet[(frame * (index + 5) + index * 7) % alphabet.length].toString(),
-                        color = if (shown) Color.White else Color(0xFF8EA0B3),
-                        fontSize = 34.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 3.dp),
-                    )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(horizontalArrangement = Arrangement.Center) {
+                    "ZERTAL".forEachIndexed { index, letter ->
+                        val shown = index < revealed
+                        Text(
+                            if (shown) letter.toString() else alphabet[(frame * (index + 5) + index * 7) % alphabet.length].toString(),
+                            color = if (shown) Color.White else Color(0xFF8EA0B3),
+                            fontSize = 34.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 3.dp),
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -503,7 +507,7 @@ private fun MessageScreen(message: String) {
 }
 
 @Composable
-private fun OnboardingCard(message: String, button: String, onDismiss: Boolean, onContinue: () -> Unit) {
+private fun OnboardingCard(message: String, button: String, onContinue: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -617,7 +621,13 @@ private fun LoginScreen(
             Text(title, color = Cyan, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(14.dp))
             when (step) {
-                "password" -> GlassInput(password, onPassword, "رمز دومرحله‌ای", KeyboardType.Password)
+                "password" -> GlassInput(
+                    password,
+                    onPassword,
+                    "رمز دومرحله‌ای",
+                    KeyboardType.Password,
+                    mask = true,
+                )
                 "code" -> {
                     Text(
                         "توی شاد کد ارسال شد. لطفا کد رو وارد کنید. مدیریت ربات در همین برنامه امکان‌پذیر است.",
@@ -673,8 +683,6 @@ private fun MainDashboard(
     settings: Map<String, Boolean>,
     selectedTab: Int,
     onTab: (Int) -> Unit,
-    page: String,
-    onPage: (String) -> Unit,
     onSetting: (String, Boolean) -> Unit,
     onEditName: () -> Unit,
     onLogout: () -> Unit,
@@ -709,7 +717,7 @@ private fun MainDashboard(
         Spacer(Modifier.height(14.dp))
         GlassTabs(tabs, selectedTab, onTab)
         Spacer(Modifier.height(12.dp))
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Column(Modifier.weight(1f).fillMaxWidth()) {
             tabs.forEachIndexed { index, tab ->
                 AnimatedVisibility(
                     visible = selectedTab == index,
@@ -800,7 +808,7 @@ private fun ControlsPage(settings: Map<String, Boolean>, onSetting: (String, Boo
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
                     )
-                    GlassSwitch(settings[key] == true) { onSetting(key, it) }
+                    GlassSwitch(settings[key] == true, key == "alert") { onSetting(key, it) }
                 }
                 if (key == "alert") {
                     AnimatedVisibility(settings[key] == true, enter = fadeIn(), exit = fadeOut()) {
@@ -910,14 +918,15 @@ private fun ProfileRow(label: String, value: String) {
 }
 
 @Composable
-private fun GlassSwitch(checked: Boolean, onChecked: (Boolean) -> Unit) {
+private fun GlassSwitch(checked: Boolean, alert: Boolean, onChecked: (Boolean) -> Unit) {
     val progress by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.72f),
         label = "glass-switch",
     )
+    val activeColor = if (alert) Color(0xFFFFB547) else Mint
     val track = if (checked) {
-        if (progress > 0.8f) Mint.copy(alpha = 0.55f) else Cyan.copy(alpha = 0.35f)
+        if (progress > 0.8f) activeColor.copy(alpha = 0.55f) else Cyan.copy(alpha = 0.35f)
     } else Color(0xFF333D49)
     Box(
         Modifier.width(62.dp).height(31.dp).clip(CircleShape).background(track)
@@ -939,6 +948,7 @@ private fun GlassInput(
     onValue: (String) -> Unit,
     label: String,
     keyboard: KeyboardType = KeyboardType.Text,
+    mask: Boolean = false,
 ) {
     OutlinedTextField(
         value = value,
@@ -947,6 +957,7 @@ private fun GlassInput(
         label = { Text(label, color = Muted) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        visualTransformation = if (mask) PasswordVisualTransformation() else VisualTransformation.None,
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = Color.White,
             unfocusedTextColor = Color.White,
